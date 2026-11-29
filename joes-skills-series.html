@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joe's Skills: the series</title>
+<meta property="og:title" content="Joe's Skills: the series">
+<meta property="og:description" content="Eight episodes, about 40 minutes, voiced by Sarah (AI voice). The honest story of the method behind Joe's skills system.">
+<style>
+:root{--ink:#141414;--red:#e8331c;--paper:#f6f2ea;--mute:#6b665c;--line:#d9d2c3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Georgia,'Times New Roman',serif;padding-bottom:150px}
+header{max-width:720px;margin:0 auto;padding:36px 20px 8px}
+.kicker{font:700 12px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+h1{font-size:38px;line-height:1.1;margin:10px 0 14px}
+header p{margin:0 0 12px;color:#2b2823}
+.note{font:14px/1.45 system-ui,sans-serif;color:var(--mute)}
+main{max-width:720px;margin:0 auto;padding:8px 20px}
+ol{list-style:none;margin:18px 0 0;padding:0;border-top:2px solid var(--ink)}
+li{border-bottom:1px solid var(--line)}
+li button{all:unset;box-sizing:border-box;display:flex;gap:14px;align-items:baseline;width:100%;padding:14px 6px;cursor:pointer;font:inherit}
+li button:hover{background:#ece6d8}
+li button:focus-visible{outline:3px solid var(--red)}
+.n{font:700 14px system-ui,sans-serif;color:var(--red);min-width:26px}
+.t{font-size:19px;font-weight:700}
+.d{display:block;font:14px/1.4 system-ui,sans-serif;color:var(--mute);margin-top:2px;font-weight:400}
+li.on{background:#fff}
+li.on .t{color:var(--red)}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:12px 16px 14px;font-family:system-ui,sans-serif}
+#bar .in{max-width:720px;margin:0 auto}
+#now{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+#seek{width:100%;height:8px;background:#444;border-radius:4px;cursor:pointer;position:relative}
+#fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red);border-radius:4px}
+#times{display:flex;justify-content:space-between;font-size:12px;color:#bbb;margin:4px 0 8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row button{background:#2a2a2a;color:#fff;border:0;border-radius:22px;padding:10px 16px;font:600 15px system-ui,sans-serif;cursor:pointer}
+.row button.main{background:var(--red);padding:10px 24px}
+.row button:focus-visible{outline:3px solid #fff}
+label.sw{display:flex;align-items:center;gap:8px;font-size:14px;margin-left:auto;cursor:pointer}
+select{background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:8px;font:14px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Podcast series</div>
+  <h1>Joe's Skills: the series</h1>
+  <p>Eight episodes, about 40 minutes in all, voiced by Sarah. It is the honest story of the method behind Joe's skills system: why it was built, how it works, who knows what, what the professionals do, and what is still broken.</p>
+  <p class="note">The voice is AI-generated (ElevenLabs). Tap any episode to start. With Auto-play next on, the episodes roll one after another.</p>
+</header>
+<main>
+  <ol id="list"></ol>
+</main>
+<div id="bar"><div class="in">
+  <div id="now">Pick an episode to start</div>
+  <div id="seek" aria-label="Seek"><div id="fill"></div></div>
+  <div id="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="row">
+    <button id="back" aria-label="Back 15 seconds">&minus;15s</button>
+    <button id="pp" class="main">Play</button>
+    <button id="fwd" aria-label="Forward 15 seconds">+15s</button>
+    <select id="spd" aria-label="Speed"><option value="1">1x</option><option value="1.15">1.15x</option><option value="1.3">1.3x</option><option value="0.9">0.9x</option></select>
+    <label class="sw"><input type="checkbox" id="auto" checked> Auto-play next</label>
+  </div>
+</div></div>
+<audio id="au" preload="none"></audio>
+<script>
+(function(){
+var BASE='https://ycrxsqhmbicmcevqnlro.supabase.co/storage/v1/object/public/podcasts/skills-workshop/joes-skills-ep';
+var EPS=[
+['Where we were',''],
+['Why',''],
+['The switch',''],
+['The cast',''],
+['Who knows what',''],
+['The wiring',''],
+['How the professionals do it',''],
+['What is still broken','']
+];
+var au=document.getElementById('au'),list=document.getElementById('list'),now=document.getElementById('now'),
+pp=document.getElementById('pp'),auto=document.getElementById('auto'),fill=document.getElementById('fill'),
+cur=document.getElementById('cur'),dur=document.getElementById('dur'),seek=document.getElementById('seek'),spd=document.getElementById('spd');
+var idx=-1;
+function fmt(s){if(!isFinite(s))return '0:00';s=Math.floor(s);return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+EPS.forEach(function(e,i){
+  var li=document.createElement('li'),b=document.createElement('button');
+  b.innerHTML='<span class="n">'+(i)+'</span><span><span class="t"></span><span class="d"></span></span>';
+  b.querySelector('.t').textContent=e[0];
+  b.onclick=function(){play(i)};li.appendChild(b);list.appendChild(li);
+});
+function mark(){[].forEach.call(list.children,function(li,i){li.className=i===idx?'on':''})}
+function play(i){
+  if(i<0||i>=EPS.length)return;
+  idx=i;au.src=BASE+i+'.mp3';au.playbackRate=parseFloat(spd.value);
+  now.textContent='Episode '+i+': '+EPS[i][0];mark();
+  var p=au.play();if(p&&p.catch)p.catch(function(){pp.textContent='Play'});
+  if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:EPS[i][0],artist:'Sarah',album:"Joe's Skills: the series"})}
+}
+pp.onclick=function(){if(idx<0){play(0);return}if(au.paused)au.play();else au.pause()};
+au.onplay=function(){pp.textContent='Pause'};au.onpause=function(){pp.textContent='Play'};
+au.onended=function(){if(auto.checked&&idx<EPS.length-1)play(idx+1);else pp.textContent='Play'};
+au.ontimeupdate=function(){cur.textContent=fmt(au.currentTime);dur.textContent=fmt(au.duration);fill.style.width=(au.duration?au.currentTime/au.duration*100:0)+'%'};
+au.onloadedmetadata=function(){dur.textContent=fmt(au.duration)};
+document.getElementById('back').onclick=function(){au.currentTime=Math.max(0,au.currentTime-15)};
+document.getElementById('fwd').onclick=function(){au.currentTime=Math.min(au.duration||0,au.currentTime+15)};
+seek.onclick=function(ev){if(!au.duration)return;var r=seek.getBoundingClientRect();au.currentTime=(ev.clientX-r.left)/r.width*au.duration};
+spd.onchange=function(){au.playbackRate=parseFloat(spd.value)};
+if('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('previoustrack',function(){play(Math.max(0,idx-1))});
+  navigator.mediaSession.setActionHandler('nexttrack',function(){play(Math.min(EPS.length-1,idx+1))});
+}
+})();
+</script>
+</body>
+</html>
