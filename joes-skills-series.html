@@ -112,7 +112,7 @@ function fmt(s){if(!isFinite(s))return '0:00';s=Math.floor(s);return Math.floor(
 function mark(){[].forEach.call(eps,function(li,i){li.className='ep'+(i===idx?' on':'')})}
 function play(i){
   if(i<0||i>=TITLES.length)return;
-  idx=i;au.src=BASE+i+'.mp3';au.playbackRate=parseFloat(spd.value);
+  idx=i;lastT=-1;stuck=0;au.src=BASE+i+'.mp3';au.playbackRate=parseFloat(spd.value);
   now.textContent='Episode '+i+': '+TITLES[i];mark();
   var p=au.play();if(p&&p.catch)p.catch(function(){pp.textContent='Play'});
   if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:TITLES[i],artist:'Sarah',album:"Joe's Skills: the series"})}
@@ -125,6 +125,11 @@ au.onpause=function(){pp.textContent='Play';
   /* These files report a length a few seconds longer than the sound, so the ended event can be missed. If playback stops near the end on its own, treat it as finished. */
   if(!byUser&&!au.seeking&&isFinite(au.duration)&&au.duration-au.currentTime<12&&au.currentTime>5){next()}};
 au.onended=function(){next()};
+/* Backup: if the sound has stopped moving for 3 seconds near the end of an episode, go on to the next one. */
+var lastT=-1,stuck=0;
+setInterval(function(){if(idx<0||byUser||advancing||au.seeking)return;var t=au.currentTime;
+  if(t===lastT){stuck++}else{stuck=0;lastT=t}
+  if(stuck>=3&&t>5&&isFinite(au.duration)&&au.duration-t<15){stuck=0;next()}},1000);
 au.ontimeupdate=function(){cur.textContent=fmt(au.currentTime);dur.textContent=fmt(au.duration);fill.style.width=(au.duration?Math.min(100,au.currentTime/au.duration*100):0)+'%'};
 au.onloadedmetadata=function(){dur.textContent=fmt(au.duration)};
 document.getElementById('back').onclick=function(){au.currentTime=Math.max(0,au.currentTime-15)};
