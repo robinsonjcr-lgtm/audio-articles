@@ -95,9 +95,14 @@ function play(i){
   var p=au.play();if(p&&p.catch)p.catch(function(){pp.textContent='Play'});
   if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:EPS[i][0],artist:'Sarah',album:"Joe's Skills: the series"})}
 }
-pp.onclick=function(){if(idx<0){play(0);return}if(au.paused)au.play();else au.pause()};
-au.onplay=function(){pp.textContent='Pause'};au.onpause=function(){pp.textContent='Play'};
-au.onended=function(){if(auto.checked&&idx<EPS.length-1)play(idx+1);else pp.textContent='Play'};
+var byUser=false,advancing=false;
+function next(){if(advancing)return;advancing=true;if(auto.checked&&idx<EPS.length-1){play(idx+1)}else{pp.textContent='Play'}setTimeout(function(){advancing=false},1500)}
+pp.onclick=function(){if(idx<0){play(0);return}if(au.paused){byUser=false;au.play()}else{byUser=true;au.pause()}};
+au.onplay=function(){byUser=false;pp.textContent='Pause'};
+au.onpause=function(){pp.textContent='Play';
+  /* These files report a length a few seconds longer than the sound, so 'ended' can be missed. If it stops near the end on its own, treat it as finished. */
+  if(!byUser&&!au.seeking&&isFinite(au.duration)&&au.duration-au.currentTime<12&&au.currentTime>5){next()}};
+au.onended=function(){next()};
 au.ontimeupdate=function(){cur.textContent=fmt(au.currentTime);dur.textContent=fmt(au.duration);fill.style.width=(au.duration?au.currentTime/au.duration*100:0)+'%'};
 au.onloadedmetadata=function(){dur.textContent=fmt(au.duration)};
 document.getElementById('back').onclick=function(){au.currentTime=Math.max(0,au.currentTime-15)};
@@ -105,6 +110,8 @@ document.getElementById('fwd').onclick=function(){au.currentTime=Math.min(au.dur
 seek.onclick=function(ev){if(!au.duration)return;var r=seek.getBoundingClientRect();au.currentTime=(ev.clientX-r.left)/r.width*au.duration};
 spd.onchange=function(){au.playbackRate=parseFloat(spd.value)};
 if('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('pause',function(){byUser=true;au.pause()});
+  navigator.mediaSession.setActionHandler('play',function(){byUser=false;au.play()});
   navigator.mediaSession.setActionHandler('previoustrack',function(){play(Math.max(0,idx-1))});
   navigator.mediaSession.setActionHandler('nexttrack',function(){play(Math.min(EPS.length-1,idx+1))});
 }
